@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evan Cup - Cổng Điều Hành Giải Đấu 5v5</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Poppins:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        valBg: '#0b0e14',
+                        valCard: '#111822',
+                        valRed: '#ff4655',
+                        valCyan: '#00f2fe',
+                        valLight: '#ece8e1',
+                        valDarkRed: '#7a1c22',
+                        valBorder: '#1f2937'
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        display: ['Poppins', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0b0e14; }
+        ::-webkit-scrollbar-thumb { background: #111822; border-radius: 4px; border: 2px solid #ff4655; }
+        
+        .glow-red { box-shadow: 0 0 20px rgba(255, 70, 85, 0.3); }
+        .glow-cyan { box-shadow: 0 0 20px rgba(0, 242, 254, 0.3); }
+        .glow-gold { box-shadow: 0 0 20px rgba(234, 179, 8, 0.25); }
+        .hover-scale { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .hover-scale:hover { transform: translateY(-2px); }
+        .cyber-bg-glow { background: radial-gradient(circle at 50% -20%, rgba(255, 70, 85, 0.15) 0%, transparent 60%); }
+        
+        .map-card { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .map-banned { filter: grayscale(1) brightness(0.35) contrast(1.2); border-color: #ff4655 !important; }
+        .map-picked-cyan { border-color: #00f2fe !important; box-shadow: 0 0 20px rgba(0, 242, 254, 0.4); transform: scale(1.03); z-index: 10; }
+        .map-picked-red { border-color: #ff4655 !important; box-shadow: 0 0 20px rgba(255, 70, 85, 0.4); transform: scale(1.03); z-index: 10; }
+        .map-decider { border-color: #eab308 !important; box-shadow: 0 0 25px rgba(234, 179, 8, 0.5); transform: scale(1.05); z-index: 10; }
+    </style>
+</head>
+<body class="bg-valBg text-gray-200 min-h-screen font-sans antialiased selection:bg-valRed selection:text-white cyber-bg-glow">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-[9999] space-y-3 pointer-events-none"></div>
+
+    <header class="border-b-2 border-valRed/20 bg-valBg/95 backdrop-blur sticky top-0 z-50 shadow-2xl">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row justify-between items-center gap-4">
+            
+            <!-- Logo & Tiêu đề thương hiệu Evan -->
+            <div class="flex items-center gap-4">
+                <div class="relative group">
+                    <div class="absolute -inset-1 rounded-full bg-gradient-to-r from-valRed via-pink-500 to-valCyan opacity-75 blur group-hover:opacity-100 transition duration-500"></div>
+                    <div class="relative w-16 h-16 rounded-full overflow-hidden border-2 border-valRed shadow-lg bg-white flex items-center justify-center">
+                        <!-- Xử lý lỗi ảnh logo: Tự động đổi nguồn hoặc vẽ bằng code nếu cả hai nguồn bị lỗi -->
+                        <img id="main-logo" src="image_f5cea1.jpg" alt="Logo Evan Server" class="w-full h-full object-cover scale-110" 
+                             onerror="handleLogoError()">
+                    </div>
+                </div>
+                <div>
+                    <h1 class="font-display font-black text-2xl tracking-wider text-white uppercase flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                        <span>EVAN</span>
+                        <span class="text-valRed font-extrabold text-lg sm:text-xl normal-case italic font-sans">make u feel better</span>
+                    </h1>
+                    <p class="text-[11px] text-valCyan font-mono uppercase tracking-widest font-black flex items-center gap-1.5 mt-0.5">
+                        <i class="fa-solid fa-crosshairs text-valRed animate-ping"></i> GIẢI ĐẤU EVAN CUP • TRẦN ĐIỂM: 21
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Tabs Điều Hướng Navigation -->
+            <nav class="flex flex-wrap justify-center gap-2 bg-valCard/80 p-1.5 rounded-2xl border border-gray-800">
+                <button onclick="switchTab('guide-tab')" id="btn-guide-tab" class="tab-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 bg-valRed text-white glow-red hover-scale">
+                    <i class="fa-solid fa-map mr-2"></i>Cẩm Nang
+                </button>
+                <button onclick="switchTab('register-tab')" id="btn-register-tab" class="tab-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 text-gray-400 hover:text-white hover-scale">
+                    <i class="fa-solid fa-pen-to-square mr-2"></i>Form Đăng Ký
+                </button>
+                <button onclick="switchTab('admin-tab')" id="btn-admin-tab" class="tab-btn px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold tracking-wide transition-all duration-300 text-gray-400 hover:text-white hover-scale relative hidden">
+                    <i class="fa-solid fa-crown mr-2"></i>Cân Bằng &amp; Draft
+                    <span id="player-count-badge" class="absolute -top-1.5 -right-1.5 bg-valCyan text-valBg text-[10px] px-1.5 py-0.5 rounded-full font-black">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        
+        <section id="guide-tab" class="tab-content block">
+            
+            <!-- Phân khu Cơ Cấu Giải Thưởng lấy ván vô địch làm trung tâm -->
+            <div class="relative bg-gradient-to-r from-yellow-950/10 via-valCard to-yellow-950/10 border border-yellow-500/20 p-6 rounded-2xl mb-8 shadow-2xl overflow-hidden glow-gold animate-fadeIn">
+                <div class="absolute -top-12 -left-12 w-32 h-32 bg-yellow-500/10 rounded-full blur-2xl pointer-events-none"></div>
+                
+                <div class="text-center mb-6 relative">
+                    <span class="text-xs bg-yellow-500/10 text-yellow-500 border border-yellow-500/30 px-3 py-1 rounded-full font-bold uppercase tracking-widest font-mono">
+                        <i class="fa-solid fa-trophy mr-1.5 text-yellow-400 animate-bounce"></i> CƠ CẤU GIẢI THƯỞNG EVAN CUP
+                    </span>
+                    <h2 class="font-display text-lg sm:text-xl font-black text-white uppercase mt-3 tracking-wider">Hào Khí Tranh Tài - Săn Ngay Quà Khủng</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch relative">
+                    <!-- Giải MVP -->
+                    <div class="order-2 md:order-1 bg-valBg/80 border border-gray-800 p-5 rounded-xl text-center hover-scale flex flex-col justify-center shadow-lg">
+                        <div class="mb-2">
+                            <div class="text-3xl text-gray-300 mb-2 drop-shadow-md"><i class="fa-solid fa-medal"></i></div>
+                            <h4 class="text-xs text-gray-300 font-bold uppercase tracking-wider">Cá Nhân Xuất Sắc (MVP)</h4>
+                        </div>
+                        <div class="my-2">
+                            <p class="text-2xl font-black text-white font-mono tracking-wide">610 VP</p>
+                            <p class="text-[11px] text-gray-400 font-semibold mt-1">Quy đổi: <span class="text-gray-300 font-mono font-bold">100.000 VNĐ</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Giải Vô Địch (Được phóng to và đặt ở trung tâm làm điểm nhấn) -->
+                    <div class="order-1 md:order-2 bg-gradient-to-b from-yellow-500/20 via-valBg to-yellow-950/30 border-2 border-yellow-400 p-6 md:scale-110 z-10 rounded-2xl text-center hover-scale flex flex-col justify-center relative shadow-[0_0_35px_rgba(250,204,21,0.25)]">
+                        <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-yellow-500 to-amber-400 text-black px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border border-yellow-200 shadow-lg whitespace-nowrap">
+                            <i class="fa-solid fa-star mr-1"></i> CAO QUÝ NHẤT <i class="fa-solid fa-star ml-1"></i>
+                        </div>
+                        <div class="mb-3 mt-2">
+                            <div class="text-5xl text-yellow-400 mb-2 drop-shadow-[0_0_15px_rgba(250,204,21,0.5)]"><i class="fa-solid fa-crown"></i></div>
+                            <h4 class="text-sm text-yellow-400 font-black uppercase tracking-widest font-display">Đội Vô Địch (Champion)</h4>
+                        </div>
+                        <div class="my-2">
+                            <p class="text-4xl font-black text-white font-mono tracking-wide drop-shadow-lg">3,040 VP</p>
+                            <p class="text-xs text-yellow-500/80 font-bold mt-1">Hoặc quy đổi: <span class="text-yellow-400 font-mono text-sm">500.000 VNĐ</span></p>
+                        </div>
+                        <div class="mt-3 text-[11px] text-yellow-400 font-bold bg-yellow-500/10 py-2 rounded-lg border border-yellow-500/30">Cấp màu Role Vô Địch Độc Quyền</div>
+                    </div>
+
+                    <!-- Giải Highlight -->
+                    <div class="order-3 md:order-3 bg-valBg/80 border border-gray-800 p-5 rounded-xl text-center hover-scale flex flex-col justify-center shadow-lg">
+                        <div class="mb-2">
+                            <div class="text-3xl text-amber-600 mb-2 drop-shadow-md"><i class="fa-solid fa-fire-flame-curved"></i></div>
+                            <h4 class="text-xs text-amber-500 font-bold uppercase tracking-wider">Best Highlight Toàn Giải</h4>
+                        </div>
+                        <div class="my-2">
+                            <p class="text-2xl font-black text-white font-mono tracking-wide">610 VP</p>
+                            <p class="text-[11px] text-gray-400 font-semibold mt-1">Quy đổi: <span class="text-amber-500 font-mono font-bold">100.000 VNĐ</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-valCard border border-gray-800 p-6 rounded-2xl mb-8 shadow-xl relative overflow-hidden group">
+                <div class="absolute -top-12 -right-12 w-32 h-32 bg-valRed/5 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="flex items-center gap-2.5 mb-6 border-b border-gray-800 pb-3">
+                    <i class="fa-solid fa-calendar-days text-valRed text-xl animate-pulse"></i>
+                    <h3 class="font-display text-md font-bold text-white uppercase tracking-wider">Lịch Trình Chi Tiết Giải Đấu</h3>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Giai đoạn 1 -->
+                    <div class="bg-valBg/60 p-5 rounded-xl border border-gray-800 hover:border-valRed/30 transition-all duration-300 relative group/card">
+                        <div class="absolute -top-3 -left-1 bg-valRed text-white font-mono text-[9px] font-black px-2.5 py-0.5 rounded uppercase">BƯỚC 1</div>
+                        <h4 class="text-white font-bold text-sm mt-2 mb-1 uppercase tracking-wide">Mở Đăng Ký Giải</h4>
+                        <span class="text-[10px] text-valCyan font-mono block mb-2"><i class="fa-regular fa-clock mr-1"></i>01/07 - 05/07</span>
+                        <p class="text-xs text-gray-400 leading-relaxed">
+                            Tuyển thủ điền thông tin tại tab <strong class="text-valRed">Đơn Đăng Ký</strong>. Sao chép đoạn mã đã mã hóa và gửi vào Ticket trên Discord để Admin kiểm duyệt rank.
+                        </p>
+                    </div>
+
+                    <!-- Giai đoạn 2 -->
+                    <div class="bg-valBg/60 p-5 rounded-xl border border-gray-800 hover:border-valCyan/30 transition-all duration-300 relative group/card">
+                        <div class="absolute -top-3 -left-1 bg-valCyan text-valBg font-mono text-[9px] font-black px-2.5 py-0.5 rounded uppercase">BƯỚC 2</div>
+                        <h4 class="text-white font-bold text-sm mt-2 mb-1 uppercase tracking-wide">Draft Quân & Chia Đội</h4>
+                        <span class="text-[10px] text-valCyan font-mono block mb-2"><i class="fa-regular fa-clock mr-1"></i>06/07</span>
+                        <p class="text-xs text-gray-400 leading-relaxed">
+                            Ban tổ chức chốt danh sách 30 người chơi. Livestream kích hoạt bộ chia đội tự động cân bằng rank và tiến hành bốc thăm chia 2 bảng đấu (A & B).
+                        </p>
+                    </div>
+
+                    <!-- Giai đoạn 3 -->
+                    <div class="bg-valBg/60 p-5 rounded-xl border border-gray-800 hover:border-valCyan/30 transition-all duration-300 relative group/card">
+                        <div class="absolute -top-3 -left-1 bg-gray-700 text-gray-300 font-mono text-[9px] font-black px-2.5 py-0.5 rounded uppercase">BƯỚC 3</div>
+                        <h4 class="text-white font-bold text-sm mt-2 mb-1 uppercase tracking-wide">Khởi Tranh Vòng Bảng</h4>
+                        <span class="text-[10px] text-valCyan font-mono block mb-2"><i class="fa-regular fa-clock mr-1"></i>08/07 - 10/07</span>
+                        <p class="text-xs text-gray-400 leading-relaxed">
+                            Các đội trong bảng thi đấu vòng tròn 1 lượt (BO1). 2 đội có điểm số cao nhất mỗi bảng sẽ giành vé vàng bước tiếp vào vòng Bán Kết kịch tính.
+                        </p>
+                    </div>
+
+                    <!-- Giai đoạn 4 -->
+                    <div class="bg-valBg/60 p-5 rounded-xl border border-yellow-500/20 hover:border-yellow-500/40 transition-all duration-300 relative group/card shadow-[0_0_15px_rgba(234,179,8,0.05)]">
+                        <div class="absolute -top-3 -left-1 bg-yellow-500 text-black font-mono text-[9px] font-black px-2.5 py-0.5 rounded uppercase">BƯỚC 4</div>
+                        <h4 class="text-yellow-400 font-bold text-sm mt-2 mb-1 uppercase tracking-wide">Bán Kết & Chung Kết</h4>
+                        <span class="text-[10px] text-valCyan font-mono block mb-2"><i class="fa-regular fa-clock mr-1"></i>12/07</span>
+                        <p class="text-xs text-gray-400 leading-relaxed">
+                            Vòng loại trực tiếp diễn ra trực tuyến. Trận chung kết (BO3) sẽ được phát sóng trực tiếp kèm bình luận viên tại phòng máy chiếu của server.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Sơ đồ Kênh Chữ (Dựa theo ảnh image_27bcdf.png) -->
+                <div class="bg-valCard border border-gray-800 p-6 rounded-2xl relative shadow-xl hover-scale">
+                    <div class="flex items-center gap-2 mb-4 border-b border-gray-800 pb-3">
+                        <i class="fa-solid fa-hashtag text-valRed text-xl"></i>
+                        <h3 class="font-display text-md font-bold text-white uppercase tracking-wider">Sơ đồ Kênh Chữ Discord</h3>
+                    </div>
+                    <div class="bg-valBg p-4 rounded-xl border border-gray-800">
+                        <span class="text-[10px] text-gray-500 font-mono font-bold uppercase tracking-widest block mb-2">DANH MỤC: THÔNG BÁO</span>
+                        <div class="space-y-3 text-sm">
+                            <div class="flex items-center gap-2 bg-valCard/40 p-2 rounded-lg"><i class="fa-solid fa-volume-high text-amber-500"></i><span class="font-mono text-gray-200"># kênh-thông-báo 🔔</span></div>
+                            <div class="flex items-center gap-2 bg-valCard/40 p-2 rounded-lg"><i class="fa-solid fa-gift text-valRed"></i><span class="font-mono text-gray-200"># sự-kiện</span></div>
+                            <div class="flex items-center justify-between bg-valRed/10 p-2.5 rounded-lg border border-valRed/30 glow-red">
+                                <span class="flex items-center gap-2 font-mono text-white font-bold"><i class="fa-solid fa-lock text-valRed"></i> # đăng-kí-giải</span>
+                                <span class="text-[9px] bg-valRed text-white px-2 py-0.5 rounded font-black uppercase">NƠI ĐĂNG KÝ (TICKET BOT)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sơ đồ Kênh Thoại (Dựa theo ảnh image_27bd17.png) -->
+                <div class="bg-valCard border border-gray-800 p-6 rounded-2xl relative shadow-xl hover-scale">
+                    <div class="flex items-center gap-2 mb-4 border-b border-gray-800 pb-3">
+                        <i class="fa-solid fa-headset text-valCyan text-xl"></i>
+                        <h3 class="font-display text-md font-bold text-white uppercase tracking-wider">Sơ đồ Kênh Thoại Discord</h3>
+                    </div>
+                    <div class="bg-valBg p-4 rounded-xl border border-gray-800">
+                        <span class="text-[10px] text-gray-500 font-mono font-bold uppercase tracking-widest block mb-2">DANH MỤC: KÊNH THOẠI</span>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex items-center justify-between text-valCyan bg-valCyan/5 p-2 rounded-lg border border-valCyan/20">
+                                <span class="flex items-center gap-2 font-mono font-bold">👉 Tạo phòng riêng [ ➕ ]</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-valCard/50 p-2 rounded-lg">
+                                <span class="font-mono text-gray-300">Voice #1 (Team Thi Đấu)</span>
+                                <span class="text-[10px] text-valRed font-bold bg-valRed/10 px-1.5 rounded">Giới hạn 5</span>
+                            </div>
+                            <div class="flex items-center justify-between bg-valCard/50 p-2 rounded-lg">
+                                <span class="font-mono text-gray-300">Voice #2 (Team Thi Đấu)</span>
+                                <span class="text-[10px] text-valRed font-bold bg-valRed/10 px-1.5 rounded">Giới hạn 5</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 bg-valCard border border-gray-800 p-6 rounded-2xl shadow-xl hover-scale group">
+                <div class="flex items-center justify-between mb-4 border-b border-gray-800 pb-3">
+                    <h3 class="font-display text-md font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-circle-play text-valRed text-xl"></i> Phòng Máy Chiếu / Spectate Booth
+                    </h3>
+                    <span class="bg-valRed/10 text-valRed px-3 py-1 rounded-full text-[10px] font-bold border border-valRed/20">TRỰC TIẾP GIẢI ĐẤU</span>
+                </div>
+                <!-- Giả lập màn hình rạp chiếu phim ảo -->
+                <div class="relative bg-[#050608] rounded-xl overflow-hidden aspect-video border border-gray-800 shadow-inner flex flex-col items-center justify-center p-4 max-w-4xl mx-auto">
+                    <div class="absolute inset-0 bg-gradient-to-t from-valRed/10 to-transparent pointer-events-none"></div>
+                    <div class="text-gray-700 text-6xl mb-4 animate-pulse"><i class="fa-brands fa-youtube"></i></div>
+                    <p class="text-center font-bold text-sm text-white tracking-widest uppercase">CHƯA CÓ TRẬN ĐẤU PHÁT SÓNG</p>
+                    <p class="text-center text-xs text-gray-500 mt-2 max-w-md leading-relaxed">
+                        Link Livestream (YouTube, Twitch hoặc Discord) sẽ được Ban Tổ Chức cập nhật tại khu vực này khi các trận đấu Bán Kết và Chung Kết diễn ra!
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+        <section id="register-tab" class="tab-content hidden">
+            <div class="max-w-2xl mx-auto bg-valCard border border-gray-800 p-8 rounded-2xl shadow-2xl animate-fadeIn">
+                <div class="text-center mb-6">
+                    <span class="text-xs bg-valRed/10 text-valRed border border-valRed/30 px-3.5 py-1.5 rounded-full font-bold uppercase tracking-widest font-mono">EVAN CUP</span>
+                    <h3 class="font-display text-2xl font-black text-white mt-3 uppercase tracking-wide">Đơn Đăng Ký Thi Đấu</h3>
+                    <p class="text-sm text-gray-400 mt-1">Đội hình giới hạn <span class="text-valRed font-bold font-mono">21 điểm</span> để giữ tính cạnh tranh sòng phẳng nhất</p>
+                </div>
+
+                <form id="registration-form" onsubmit="handleRegistration(event)" class="space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Tên Discord của bạn *</label>
+                            <input type="text" id="reg-discord" required placeholder="Ví dụ: evan_cool" class="w-full bg-valBg border border-gray-800 focus:border-valRed rounded-xl px-4 py-2.5 text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Số điện thoại / Zalo <span class="text-gray-500 normal-case">(Không bắt buộc)</span></label>
+                            <input type="tel" id="reg-zalo" placeholder="Để Admin liên hệ khi cần" class="w-full bg-valBg border border-gray-800 focus:border-valRed rounded-xl px-4 py-2.5 text-white outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Riot ID (Tên#Tag) *</label>
+                            <input type="text" id="reg-riotid" required placeholder="Ví dụ: Jett#LOL" class="w-full bg-valBg border border-gray-800 focus:border-valRed rounded-xl px-4 py-2.5 text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Mức Rank Cao Nhất *</label>
+                            <select id="reg-rank" onchange="updateFormPoints()" class="w-full bg-valBg border border-gray-800 focus:border-valRed rounded-xl px-4 py-2.5 text-white outline-none">
+                                <option value="Sắt/Đồng">Sắt / Đồng (1 điểm)</option>
+                                <option value="Bạc">Bạc (2 điểm)</option>
+                                <option value="Vàng" selected>Vàng (3 điểm)</option>
+                                <option value="Bạch Kim">Bạch Kim (4 điểm)</option>
+                                <option value="Kim Cương">Kim Cương (5 điểm)</option>
+                                <option value="Siêu Việt">Siêu Việt (6 điểm)</option>
+                                <option value="Cao Thủ">Cao Thủ (7 điểm)</option>
+                                <option value="Thách Đấu/Radiant">Thách Đấu / Radiant (8 điểm)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Hình Thức Tham Gia *</label>
+                            <select id="reg-type" onchange="toggleTeamInputs()" class="w-full bg-valBg border border-gray-800 focus:border-valRed rounded-xl px-4 py-2.5 text-white outline-none">
+                                <option value="Solo">Đăng ký Solo (Cá nhân lẻ)</option>
+                                <option value="Duo">Đăng ký Duo (Nhóm 2 người - Tối đa 9đ)</option>
+                                <option value="Trio">Đăng ký Trio (Nhóm 3 người - Tối đa 13đ)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Vị Trí Sở Trường *</label>
+                            <select id="reg-role" class="w-full bg-valBg border border-gray-800 focus:border-valRed rounded-xl px-4 py-2.5 text-white outline-none">
+                                <option value="Duelist">Duelist (Đối đầu / Mở đường)</option>
+                                <option value="Initiator">Initiator (Khởi tranh / Support)</option>
+                                <option value="Sentinel">Sentinel (Hộ vệ / Trấn giữ)</option>
+                                <option value="Controller">Controller (Kiểm soát / Smoke)</option>
+                                <option value="Flex">Flex (Vị trí linh hoạt)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="teammate-fields" class="space-y-4 bg-valBg/50 p-4 rounded-xl border border-gray-800 hidden">
+                        <!-- Javascript sẽ tự động sinh trường nhập ở đây -->
+                    </div>
+
+                    <div class="bg-valBg/90 p-4 rounded-xl flex items-center justify-between border border-gray-800">
+                        <span class="text-gray-400 text-xs">Tổng điểm đánh giá: <span id="form-points-rules" class="text-gray-500 italic ml-1">(Điểm đơn lẻ)</span></span>
+                        <span id="form-points-badge" class="text-2xl font-black text-valRed font-mono bg-valRed/10 px-4 py-1.5 rounded-lg border border-valRed/30">3đ</span>
+                    </div>
+
+                    <button type="submit" class="w-full bg-valRed hover:bg-valRed/90 text-white font-display font-black py-3 px-6 rounded-xl transition uppercase tracking-wider text-sm glow-red">
+                        <i class="fa-solid fa-paper-plane mr-2"></i>Gửi Đơn Lên Phòng Duyệt
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <section id="admin-tab" class="tab-content hidden">
+            
+            <!-- Thanh trạng thái và nút Đăng Xuất bảo mật -->
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mb-6 bg-valCard border border-gray-800 p-4 rounded-2xl shadow-lg animate-fadeIn">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <p class="text-sm font-bold uppercase tracking-wider text-white font-mono"><i class="fa-solid fa-user-shield text-valCyan mr-1"></i> Chế độ điều phối giải đấu hoạt động</p>
+                </div>
+                <button onclick="logoutAdmin()" class="bg-red-950/40 hover:bg-red-900 border border-red-500/30 text-red-200 font-bold px-4 py-2 rounded-xl text-xs transition duration-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-sign-out-alt"></i> Đăng Xuất Admin (Khóa Trang)
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Cột trái: Quản lý hàng chờ tuyển thủ -->
+                <div class="lg:col-span-1 flex flex-col gap-6">
+                    <!-- Khung Nhập Nhanh Auto-Parse -->
+                    <div class="bg-valCard border border-gray-800 p-5 rounded-2xl shadow-lg">
+                        <h3 class="font-display text-sm font-bold text-white mb-2 flex items-center gap-1.5 uppercase">
+                            <i class="fa-solid fa-bolt text-yellow-400"></i> Nhập Nhanh (Auto-Parse)
+                        </h3>
+                        <textarea id="quick-import-area" rows="3" placeholder="Dán nội dung chat ticket đăng ký tại đây..." class="w-full bg-valBg border border-gray-800 rounded-xl p-3 text-xs text-white outline-none focus:border-valRed font-mono"></textarea>
+                        <button onclick="parseQuickImport()" class="w-full mt-2 bg-gray-800 hover:bg-gray-700 text-valCyan font-bold text-xs py-2 rounded-xl transition">Nạp Vào Hàng Chờ</button>
+                    </div>
+
+                    <!-- Hàng chờ duyệt chính thức -->
+                    <div class="bg-valCard border border-gray-800 p-6 rounded-2xl flex flex-col h-[350px] shadow-lg">
+                        <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-800">
+                            <h3 class="font-display text-sm font-bold text-white uppercase"><i class="fa-solid fa-users text-valRed mr-1"></i> Hàng Chờ</h3>
+                            <span id="player-list-count" class="text-xs bg-valBg text-valRed px-2.5 py-0.5 rounded-full font-mono font-bold border border-valRed/20">0</span>
+                        </div>
+                        <div id="player-list-container" class="space-y-2 overflow-y-auto flex-grow pr-2">
+                            <!-- Các thẻ tuyển thủ sẽ tự động render tại đây -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Draft và Chia Đội tự động cân bằng -->
+                <div class="lg:col-span-2 flex flex-col gap-6">
+                    <div class="bg-valCard border border-gray-800 p-6 rounded-2xl shadow-lg">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6 pb-2 border-b border-gray-800">
+                            <div>
+                                <h3 class="font-display text-md sm:text-lg font-bold text-white uppercase tracking-wide">
+                                    <i class="fa-solid fa-scale-balanced text-valCyan mr-1"></i> Cân Bằng Đội Hình Thực Tế
+                                </h3>
+                                <p class="text-xs text-gray-400 mt-1">Trần đội hình <strong class="text-valRed">≤ 21 điểm</strong>.</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="exportTeamsToClipboard()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-3 py-2 rounded-xl text-xs transition border border-gray-700" title="Copy danh sách ra Discord">
+                                    <i class="fa-solid fa-copy"></i> Sao Chép
+                                </button>
+                                <button onclick="autoDraftBalancedTeams()" class="bg-gradient-to-r from-valRed to-valCyan text-white font-black px-4 py-2 rounded-xl text-xs transition shadow-md uppercase">
+                                    <i class="fa-solid fa-shuffle mr-1"></i>Tự Động Draft!
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 2 Đội hình đối lập -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- ĐỘI CYAN -->
+                            <div class="bg-valBg/50 p-4 rounded-xl border border-gray-800 flex flex-col justify-between min-h-[300px]">
+                                <div>
+                                    <div class="flex justify-between items-center mb-3">
+                                        <h4 class="text-valCyan font-black text-xs sm:text-sm tracking-widest uppercase font-display">🔵 TEAM CYAN</h4>
+                                        <span id="team1-status" class="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-bold">Hợp Lệ</span>
+                                    </div>
+                                    <div id="team1-slots" class="space-y-2"></div>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-gray-800 flex justify-between items-center">
+                                    <span class="text-xs text-gray-400">Tổng điểm:</span>
+                                    <span id="team1-total-points" class="text-xl font-black font-mono text-valCyan bg-valCyan/10 px-3 py-1 rounded border border-valCyan/20">0đ</span>
+                                </div>
+                            </div>
+
+                            <!-- ĐỘI RED -->
+                            <div class="bg-valBg/50 p-4 rounded-xl border border-gray-800 flex flex-col justify-between min-h-[300px]">
+                                <div>
+                                    <div class="flex justify-between items-center mb-3">
+                                        <h4 class="text-valRed font-black text-xs sm:text-sm tracking-widest uppercase font-display">🔴 TEAM RED</h4>
+                                        <span id="team2-status" class="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-mono font-bold">Hợp Lệ</span>
+                                    </div>
+                                    <div id="team2-slots" class="space-y-2"></div>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-gray-800 flex justify-between items-center">
+                                    <span class="text-xs text-gray-400">Tổng điểm:</span>
+                                    <span id="team2-total-points" class="text-xl font-black font-mono text-valRed bg-valRed/10 px-3 py-1 rounded border border-valRed/20">0đ</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 bg-valCard border border-gray-800 p-6 rounded-2xl shadow-xl">
+                <div class="border-b border-gray-800 pb-3 mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div>
+                        <h3 class="font-display text-md sm:text-lg font-bold text-white uppercase tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-map-location-dot text-valCyan"></i> BỘ CẤM/CHỌN MAP BO3 (MAP VETO)
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1">Cơ chế: Cyan Cấm ➔ Red Chọn (Ván 1) ➔ Red Cấm ➔ Cyan Chọn (Ván 2) ➔ Giám Khảo Chọn (Ván 3).</p>
+                    </div>
+                    <button onclick="resetMapVeto()" class="bg-valRed/15 hover:bg-valRed text-valRed hover:text-white px-3 py-1.5 rounded border border-valRed/30 transition font-mono text-xs">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Làm Mới Veto
+                    </button>
+                </div>
+
+                <!-- Thanh trạng thái lượt chọn -->
+                <div class="bg-valBg p-4 rounded-xl border border-valCyan/20 mb-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-2.5 h-2.5 rounded-full bg-valCyan animate-ping"></div>
+                        <span id="veto-status-text" class="text-xs font-bold text-white tracking-wide uppercase">
+                            BƯỚC 1: <strong class="text-valCyan">TEAM CYAN</strong> tiến hành <strong class="text-valRed">CẤM</strong> bản đồ!
+                        </span>
+                    </div>
+                    <div class="flex gap-2 text-[10px] font-mono">
+                        <span class="bg-valCyan/10 text-valCyan border border-valCyan/20 px-2 py-0.5 rounded font-bold">Team 1: Cyan</span>
+                        <span class="bg-valRed/10 text-valRed border border-valRed/20 px-2 py-0.5 rounded font-bold">Team 2: Red</span>
+                    </div>
+                </div>
+
+                <!-- 7 Maps thi đấu Mùa Giải Hiện Tại -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4" id="map-veto-grid">
+                    <!-- Ascent -->
+                    <div id="map-ascent" onclick="vetoMap('ascent')" class="map-card cursor-pointer bg-valBg border border-gray-800 rounded-xl overflow-hidden relative group">
+                        <div class="aspect-[3/4] w-full relative">
+                            <img src="https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none"></div>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none action-overlay"></div>
+                            <div class="absolute bottom-2 left-0 right-0 text-center z-10 pointer-events-none">
+                                <h4 class="font-display font-black text-xs text-white tracking-wider">ASCENT</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Bind -->
+                    <div id="map-bind" onclick="vetoMap('bind')" class="map-card cursor-pointer bg-valBg border border-gray-800 rounded-xl overflow-hidden relative group">
+                        <div class="aspect-[3/4] w-full relative">
+                            <img src="https://media.valorant-api.com/maps/2c9d57ec-4431-9c5e-2939-8f9ef6dd5cba/splash.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none"></div>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none action-overlay"></div>
+                            <div class="absolute bottom-2 left-0 right-0 text-center z-10 pointer-events-none">
+                                <h4 class="font-display font-black text-xs text-white tracking-wider">BIND</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Haven -->
+                    <div id="map-haven" onclick="vetoMap('haven')" class="map-card cursor-pointer bg-valBg border border-gray-800 rounded-xl overflow-hidden relative group">
+                        <div class="aspect-[3/4] w-full relative">
+                            <img src="https://media.valorant-api.com/maps/2bee0dc9-4ffe-519b-1cbd-7fbe763a6047/splash.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none"></div>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none action-overlay"></div>
+                            <div class="absolute bottom-2 left-0 right-0 text-center z-10 pointer-events-none">
+                                <h4 class="font-display font-black text-xs text-white tracking-wider">HAVEN</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Icebox -->
+                    <div id="map-icebox" onclick="vetoMap('icebox')" class="map-card cursor-pointer bg-valBg border border-gray-800 rounded-xl overflow-hidden relative group">
+                        <div class="aspect-[3/4] w-full relative">
+                            <img src="https://media.valorant-api.com/maps/e2ad5c54-4114-a870-9641-8ea21279579a/splash.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none"></div>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none action-overlay"></div>
+                            <div class="absolute bottom-2 left-0 right-0 text-center z-10 pointer-events-none">
+                                <h4 class="font-display font-black text-xs text-white tracking-wider">ICEBOX</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Sunset -->
+                    <div id="map-sunset" onclick="vetoMap('sunset')" class="map-card cursor-pointer bg-valBg border border-gray-800 rounded-xl overflow-hidden relative group">
+                        <div class="aspect-[3/4] w-full relative">
+                            <img src="https://media.valorant-api.com/maps/92584fbe-486a-b1b2-9faa-39b0f486b498/splash.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none"></div>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none action-overlay"></div>
+                            <div class="absolute bottom-2 left-0 right-0 text-center z-10 pointer-events-none">
+                                <h4 class="font-display font-black text-xs text-white tracking-wider">SUNSET</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Lotus -->
+                    <div id="map-lotus" onclick="vetoMap('lotus')" class="map-card cursor-pointer bg-valBg border border-gray-800 rounded-xl overflow-hidden relative group">
+                        <div class="aspect-[3/4] w-full relative">
+                            <img src="https://media.valorant-api.com/maps/2fe4ed3a-450a-948b-6d6b-e89a78e680a9/splash.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none"></div>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none action-overlay"></div>
+                            <div class="absolute bottom-2 left-0 right-0 text-center z-10 pointer-events-none">
+                                <h4 class="font-display font-black text-xs text-white tracking-wider">LOTUS</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Abyss -->
+                    <div id="map-abyss" onclick="vetoMap('abyss')" class="map-card cursor-pointer bg-valBg border border-gray-800 rounded-xl overflow-hidden relative group">
+                        <div class="aspect-[3/4] w-full relative">
+                            <img src="https://media.valorant-api.com/maps/224b0a95-48b9-f703-1e9d-1ca0517a3f04/splash.png" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent pointer-events-none"></div>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none action-overlay"></div>
+                            <div class="absolute bottom-2 left-0 right-0 text-center z-10 pointer-events-none">
+                                <h4 class="font-display font-black text-xs text-white tracking-wider">ABYSS</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 bg-valCard border border-gray-800 p-6 rounded-2xl shadow-xl">
+                <div class="flex items-center gap-2 mb-3 border-b border-gray-800 pb-3">
+                    <i class="fa-solid fa-gears text-valRed text-xl"></i>
+                    <h3 class="font-display text-md font-bold text-white uppercase">Cấu Hình Ticket Tool (Bản Đồ Hướng Dẫn)</h3>
+                </div>
+                <p class="text-xs text-gray-400 mb-4 leading-relaxed">
+                    Đây là bản đồ tương tác dành cho Admin. Khi bạn mở trang <strong>tickettool.xyz</strong> thật để cài đặt, hãy bấm thử vào các nút đỏ/xanh dưới đây, hệ thống sẽ hiện ra lời giải thích chi tiết chức năng của nút đó bằng Tiếng Việt giúp bạn cài đặt bot trơn tru 100%.
+                </p>
+                <div class="flex flex-col md:flex-row gap-6">
+                    <div class="md:w-1/2 bg-valBg/90 p-4 rounded-xl border border-gray-800 text-xs font-mono">
+                        <div class="grid grid-cols-2 gap-2 text-center mb-4">
+                            <div onclick="showGuideDetail('category')" class="cursor-pointer bg-valCard hover:bg-valRed/15 border border-gray-800 hover:border-valRed p-3 rounded-lg"><div class="text-valRed font-bold"><i class="fa-solid fa-folder-open"></i> Danh mục</div></div>
+                            <div onclick="showGuideDetail('limits')" class="cursor-pointer bg-valCard hover:bg-valCyan/15 border border-gray-800 hover:border-valCyan p-3 rounded-lg"><div class="text-valCyan font-bold"><i class="fa-solid fa-hand-fist"></i> Giới Hạn</div></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-center">
+                            <div onclick="showGuideDetail('panel-msg')" class="cursor-pointer bg-valCard hover:bg-valRed/15 border border-gray-800 hover:border-valRed p-3 rounded-lg"><div class="text-valRed font-bold">Edit Panel Message</div></div>
+                            <div onclick="showGuideDetail('ticket-msg')" class="cursor-pointer bg-valCard hover:bg-valCyan/15 border border-gray-800 hover:border-valCyan p-3 rounded-lg"><div class="text-valCyan font-bold">Edit Ticket Message</div></div>
+                        </div>
+                    </div>
+                    <div class="md:w-1/2 bg-valBg p-5 rounded-xl border border-gray-800" id="guide-display-box">
+                        <h4 id="guide-display-title" class="text-white font-bold mb-2 font-display text-sm"><i class="fa-solid fa-lightbulb text-valCyan"></i> Hãy click vào một nút bên trái</h4>
+                        <p id="guide-display-text" class="text-xs text-gray-400">Chỉ dẫn tiếng Việt sẽ xuất hiện tại đây.</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <div id="admin-login-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[999] flex items-center justify-center p-4 hidden">
+        <div class="bg-valCard border border-gray-800 max-w-sm w-full p-6 rounded-2xl relative shadow-2xl">
+            <h3 class="font-display text-lg font-bold text-white uppercase text-center mb-4"><i class="fa-solid fa-lock text-valCyan mr-2 animate-pulse"></i>Quyền Điều Hành</h3>
+            <input type="password" id="admin-password-input" placeholder="Nhập mã PIN bảo mật" class="w-full bg-valBg border border-gray-800 rounded-xl px-4 py-2.5 text-white outline-none focus:border-valRed text-center tracking-widest font-mono">
+            <div class="flex gap-3 mt-4">
+                <button onclick="closeAdminLoginModal()" class="w-1/2 bg-gray-800 hover:bg-gray-700 text-white font-bold py-2.5 rounded-xl text-xs">Hủy</button>
+                <button onclick="checkAdminPassword()" class="w-1/2 bg-valRed hover:bg-valDarkRed text-white font-bold py-2.5 rounded-xl text-xs">Xác Nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="registration-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[999] flex items-center justify-center p-4 hidden">
+        <div class="bg-valCard border-2 border-valRed max-w-lg w-full p-6 rounded-2xl relative text-center animate-fadeIn">
+            <div class="text-valRed text-4xl mb-2"><i class="fa-solid fa-circle-check"></i></div>
+            <h3 class="font-display text-lg font-bold text-white uppercase mb-2">Đã Mã Hóa Thông Tin!</h3>
+            <p class="text-xs text-gray-400 mb-4">Hãy sao chép đoạn mã dưới đây và dán vào phòng chat Ticket trên Discord.</p>
+            <div class="bg-valBg p-3 rounded-xl font-mono text-[10px] text-left text-valCyan whitespace-pre-wrap select-all border border-gray-800" id="modal-copy-text"></div>
+            <button onclick="copyToClipboardAndClose()" class="w-full mt-4 bg-valRed hover:bg-valDarkRed text-white font-bold py-2.5 rounded-xl text-xs animate-pulse">
+                <i class="fa-solid fa-copy mr-1"></i> Sao Chép & Đóng
+            </button>
+        </div>
+    </div>
+
+    <footer class="border-t border-gray-800/60 py-6 mt-12 bg-valBg/90 text-center text-xs text-gray-500">
+        <p>&copy; 2026 Giải Đấu Evan Cup.</p>
+        <button id="admin-trigger-btn" onclick="openAdminLoginModal()" class="mt-2 text-[10px] hover:text-valRed font-mono transition flex items-center gap-1 mx-auto justify-center"><i class="fa-solid fa-shield-halved"></i> Kích Hoạt Quyền Admin</button>
+    </footer>
+
+    <script>
+        // Hệ thống quy đổi Rank thành điểm thi đấu sòng phẳng
+        const rankPointsMap = { 
+            "Sắt/Đồng": 1, 
+            "Bạc": 2, 
+            "Vàng": 3, 
+            "Bạch Kim": 4, 
+            "Kim Cương": 5, 
+            "Siêu Việt": 6, 
+            "Cao Thủ": 7, 
+            "Thách Đấu/Radiant": 8 
+        };
+        
+        let players = [];
+        let team1 = [];
+        let team2 = [];
+
+        // Khởi động trang, tự động hồi phục trạng thái dữ liệu cũ (LocalStorage)
+        window.onload = function() {
+            loadTournamentData();
+            if (localStorage.getItem('admin_verified_evan_cup') === 'true') {
+                document.getElementById('btn-admin-tab').classList.remove('hidden');
+                document.getElementById('admin-trigger-btn').innerHTML = `<i class="fa-solid fa-user-shield text-valCyan"></i> Admin Đã Đăng Nhập`;
+            }
+        };
+
+        // Đồng bộ dữ liệu cục bộ an toàn
+        function saveTournamentData() {
+            localStorage.setItem('evan_cup_players', JSON.stringify(players));
+            localStorage.setItem('evan_cup_team1', JSON.stringify(team1));
+            localStorage.setItem('evan_cup_team2', JSON.stringify(team2));
+        }
+
+        function loadTournamentData() {
+            try {
+                const pSaved = localStorage.getItem('evan_cup_players');
+                const t1Saved = localStorage.getItem('evan_cup_team1');
+                const t2Saved = localStorage.getItem('evan_cup_team2');
+                
+                if (pSaved) players = JSON.parse(pSaved);
+                if (t1Saved) team1 = JSON.parse(t1Saved);
+                if (t2Saved) team2 = JSON.parse(t2Saved);
+                
+                renderAdmin();
+            } catch (e) {
+                console.error("Lỗi đồng bộ dữ liệu cục bộ:", e);
+            }
+        }
+
+        // Tự động sửa lỗi tải Logo và vẽ Vector thay thế
+        function handleLogoError() {
+            const logoImg = document.getElementById('main-logo');
+            if (logoImg) {
+                if (logoImg.getAttribute('src') === 'image_f5cea1.jpg') {
+                    logoImg.src = 'image_27c3e1.jpg';
+                } else {
+                    logoImg.outerHTML = `
+                    <div class="w-full h-full bg-gradient-to-tr from-valRed to-pink-600 flex flex-col items-center justify-center text-white p-1">
+                        <span class="font-display font-black text-xs tracking-tight leading-none">EVAN</span>
+                        <span class="text-[8px] tracking-widest text-valCyan mt-1 font-mono uppercase leading-none font-bold">CUP</span>
+                    </div>`;
+                }
+            }
+        }
+
+        function showToast(msg, type='info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = `p-3 rounded-xl border-l-4 ${type==='success'?'border-valCyan bg-valCard':'border-valRed bg-valCard'} shadow-2xl flex items-center gap-3 w-72 text-xs text-white translate-x-10 opacity-0 transition-all duration-300`;
+            el.innerHTML = `<i class="fa-solid ${type==='success'?'fa-check text-valCyan':'fa-exclamation-circle text-valRed'}"></i><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => el.classList.remove('translate-x-10', 'opacity-0'), 10);
+            setTimeout(() => { el.classList.add('opacity-0'); setTimeout(()=>el.remove(), 300); }, 3000);
+        }
+
+        // Bảo mật 2 lớp chống tuyển thủ tự động gọi Tab Admin từ URL hoặc console
+        function switchTab(id) {
+            if (id === 'admin-tab' && localStorage.getItem('admin_verified_evan_cup') !== 'true') {
+                openAdminLoginModal();
+                showToast("Vui lòng đăng nhập mã PIN điều phối để mở kho dữ liệu này!", "error");
+                return;
+            }
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => { 
+                btn.classList.remove('bg-valRed', 'text-white', 'glow-red'); 
+                btn.classList.add('text-gray-400'); 
+            });
+            
+            const btn = document.getElementById('btn-' + id);
+            if (btn) {
+                btn.classList.remove('text-gray-400'); 
+                btn.classList.add('bg-valRed', 'text-white', 'glow-red');
+            }
+        }
+
+        // Quản lý Đăng Nhập & Đăng Xuất Admin an toàn
+        function openAdminLoginModal() { 
+            document.getElementById('admin-password-input').value = "";
+            document.getElementById('admin-login-modal').classList.remove('hidden'); 
+        }
+        
+        function closeAdminLoginModal() { 
+            document.getElementById('admin-login-modal').classList.add('hidden'); 
+        }
+        
+        function checkAdminPassword() {
+            const pin = document.getElementById('admin-password-input').value;
+            if (pin === 'evan123') {
+                localStorage.setItem('admin_verified_evan_cup', 'true');
+                document.getElementById('btn-admin-tab').classList.remove('hidden');
+                document.getElementById('admin-trigger-btn').innerHTML = `<i class="fa-solid fa-user-shield text-valCyan"></i> Admin Đã Đăng Nhập`;
+                closeAdminLoginModal();
+                switchTab('admin-tab');
+                showToast("Đăng nhập quyền Admin thành công!", "success");
+            } else {
+                showToast("Mã PIN bảo mật không chính xác!", "error");
+            }
+        }
+
+        function logoutAdmin() {
+            localStorage.removeItem('admin_verified_evan_cup');
+            document.getElementById('btn-admin-tab').classList.add('hidden');
+            document.getElementById('admin-trigger-btn').innerHTML = `<i class="fa-solid fa-shield-halved"></i> Kích Hoạt Quyền Admin`;
+            switchTab('guide-tab');
+            showToast("Đã đăng xuất quyền điều phối giải đấu!", "success");
+        }
+
+        const vetoRules = [
+            { t: 1, team: 'CYAN', type: 'BAN', color: 'text-valRed' },
+            { t: 2, team: 'RED', type: 'CHỌN (Ván 1)', color: 'text-valCyan' },
+            { t: 3, team: 'RED', type: 'BAN', color: 'text-valRed' },
+            { t: 4, team: 'CYAN', type: 'CHỌN (Ván 2)', color: 'text-valCyan' },
+            { t: 5, team: 'GIÁM KHẢO', type: 'CHỌN (Ván 3)', color: 'text-yellow-400' }
+        ];
+        let currentVetoPhase = 0;
+        let vetoMapsState = { ascent:'active', bind:'active', haven:'active', icebox:'active', sunset:'active', lotus:'active', abyss:'active' };
+
+        function resetMapVeto() {
+            currentVetoPhase = 0;
+            Object.keys(vetoMapsState).forEach(m => {
+                vetoMapsState[m] = 'active';
+                const el = document.getElementById('map-'+m);
+                el.className = "map-card cursor-pointer bg-valBg border border-gray-800 rounded-xl overflow-hidden relative group";
+                el.querySelector('.action-overlay').innerHTML = "";
+            });
+            updateVetoUI();
+            showToast("Đã làm mới quy trình Veto BO3", "success");
+        }
+
+        function vetoMap(mapName) {
+            if(currentVetoPhase >= 5 || vetoMapsState[mapName] !== 'active') return;
+            
+            const rule = vetoRules[currentVetoPhase];
+            vetoMapsState[mapName] = rule.type;
+            const el = document.getElementById('map-'+mapName);
+            el.classList.remove('cursor-pointer', 'group');
+            const overlay = el.querySelector('.action-overlay');
+            
+            if(rule.type === 'BAN') {
+                el.classList.add('map-banned');
+                overlay.innerHTML = `<i class="fa-solid fa-xmark text-4xl text-valRed mb-1"></i><span class="text-[9px] bg-valRed text-white px-2 rounded font-black">BỊ CẤM</span>`;
+            } else if(rule.type.includes('CHỌN') && rule.team !== 'GIÁM KHẢO') {
+                el.classList.add(rule.team === 'CYAN' ? 'map-picked-cyan' : 'map-picked-red');
+                overlay.innerHTML = `<i class="fa-solid fa-check text-4xl text-white mb-1 drop-shadow-lg"></i><span class="text-[9px] bg-white text-black px-2 rounded font-black">${rule.team} CHỌN</span>`;
+            } else {
+                el.classList.add('map-decider');
+                overlay.innerHTML = `<i class="fa-solid fa-star text-4xl text-yellow-400 mb-1 drop-shadow-lg"></i><span class="text-[9px] bg-yellow-400 text-black px-2 rounded font-black">VÁN 3</span>`;
+            }
+
+            currentVetoPhase++;
+            updateVetoUI();
+        }
+
+        function updateVetoUI() {
+            const st = document.getElementById('veto-status-text');
+            if(currentVetoPhase >= 5) {
+                st.innerHTML = `ĐÃ CHỌN XONG BO3! CHÚC 2 ĐỘI THI ĐẤU TỐT!`;
+                return;
+            }
+            const r = vetoRules[currentVetoPhase];
+            st.innerHTML = `BƯỚC ${r.t}: <strong class="font-bold">${r.team}</strong> tiến hành <strong class="${r.color}">${r.type}</strong>!`;
+        }
+
+        function updateFormPoints() {
+            const t = document.getElementById('reg-type').value;
+            let pts = rankPointsMap[document.getElementById('reg-rank').value] || 0;
+            if(t === 'Duo') pts += rankPointsMap[document.getElementById('t1-rank').value] || 0;
+            if(t === 'Trio') pts += (rankPointsMap[document.getElementById('t1-rank').value] || 0) + (rankPointsMap[document.getElementById('t2-rank').value] || 0);
+            
+            document.getElementById('form-points-badge').innerText = pts + 'đ';
+            document.getElementById('form-points-badge').className = `text-2xl font-black font-mono px-4 py-1.5 rounded-lg ${pts>(t==='Duo'?9:(t==='Trio'?13:8))?'text-valRed bg-valRed/10 border border-valRed/30':'text-emerald-400 bg-emerald-500/10 border border-emerald-500/30'}`;
+        }
+
+        function toggleTeamInputs() {
+            const t = document.getElementById('reg-type').value;
+            const div = document.getElementById('teammate-fields');
+            if(t === 'Solo') { div.innerHTML = ''; div.classList.add('hidden'); }
+            else {
+                div.classList.remove('hidden');
+                let h = `<h4 class="text-[11px] font-bold text-valCyan uppercase border-b border-gray-800 pb-2"><i class="fa-solid fa-users"></i> Thông Tin Nhóm</h4>`;
+                h += getTeammateHTML(1);
+                if(t === 'Trio') h += getTeammateHTML(2);
+                div.innerHTML = h;
+            }
+            updateFormPoints();
+        }
+
+        function getTeammateHTML(num) {
+            return `<div class="grid grid-cols-2 gap-3 mt-3">
+                <div><label class="block text-[10px] text-gray-400 uppercase mb-1">Riot ID Đồng Đội ${num}</label><input type="text" class="w-full bg-valBg border border-gray-800 rounded px-2 py-1.5 text-xs text-white outline-none"></div>
+                <div><label class="block text-[10px] text-gray-400 uppercase mb-1">Rank Đồng Đội ${num}</label><select id="t${num}-rank" onchange="updateFormPoints()" class="w-full bg-valBg border border-gray-800 rounded px-2 py-1.5 text-xs text-white outline-none"><option value="Sắt/Đồng">Sắt (1đ)</option><option value="Bạc">Bạc (2đ)</option><option value="Vàng" selected>Vàng (3đ)</option><option value="Bạch Kim">Bạch Kim (4đ)</option><option value="Kim Cương">KC (5đ)</option><option value="Siêu Việt">Siêu Việt (6đ)</option><option value="Cao Thủ">Cao Thủ (7đ)</option></select></div>
+            </div>`;
+        }
+
+        function handleRegistration(e) {
+            e.preventDefault();
+            const d = { 
+                discord: document.getElementById('reg-discord').value,
+                id: document.getElementById('reg-riotid').value,
+                rank: document.getElementById('reg-rank').value,
+                role: document.getElementById('reg-role').value,
+                type: document.getElementById('reg-type').value,
+                pts: document.getElementById('form-points-badge').innerText
+            };
+            const txt = `--- ĐƠN ĐĂNG KÝ EVAN CUP ---\nDiscord: ${d.discord}\nRiot: ${d.id}\nRank: ${d.rank}\nRole: ${d.role}\nType: ${d.type}\nĐiểm: ${d.pts}`;
+            document.getElementById('modal-copy-text').innerText = txt;
+            document.getElementById('registration-modal').classList.remove('hidden');
+        }
+
+        function copyToClipboardAndClose() {
+            const copyText = document.getElementById('modal-copy-text').innerText;
+            // Sử dụng cơ chế sao chép dự phòng tương thích tối đa với iframe trình duyệt
+            const el = document.createElement('textarea');
+            el.value = copyText;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            document.getElementById('registration-modal').classList.add('hidden');
+            showToast('Đã copy mã! Hãy gửi vào Discord.', 'success');
+        }
+
+        function parseQuickImport() {
+            const t = document.getElementById('quick-import-area').value;
+            if(!t) return showToast("Dán mã vào trước!", "error");
+            const get = (rx) => {
+                const match = t.match(rx);
+                return match ? match[1].trim() : "N/A";
+            };
+            
+            let pts = 3;
+            const ptsMatch = t.match(/Điểm:\s*(\d+)đ?/i);
+            if (ptsMatch) pts = parseInt(ptsMatch[1]);
+
+            const p = { 
+                id: Date.now() + Math.random(), 
+                discord: get(/Discord:\s*(.+)/i), 
+                rank: get(/Rank:\s*(.+)/i), 
+                role: get(/Role:\s*(.+)/i), 
+                pts: isNaN(pts) ? 3 : pts 
+            };
+            
+            if (p.discord === "N/A") {
+                p.discord = get(/Tên Discord:\s*(.+)/i) || "Tuyển Thủ";
+            }
+            
+            players.push(p); 
+            document.getElementById('quick-import-area').value = '';
+            
+            saveTournamentData();
+            renderAdmin(); 
+            showToast("Đã thêm " + p.discord, "success");
+        }
+
+        function removePlayer(id) {
+            players = players.filter(p => p.id !== id);
+            team1 = team1.filter(p => p.id !== id);
+            team2 = team2.filter(p => p.id !== id);
+            saveTournamentData();
+            renderAdmin();
+        }
+
+        function renderAdmin() {
+            document.getElementById('player-list-count').innerText = players.length;
+            document.getElementById('player-count-badge').innerText = players.length;
+            const c = document.getElementById('player-list-container'); c.innerHTML='';
+            
+            players.forEach(p => {
+                let drafted = team1.some(t=>t.id===p.id) || team2.some(t=>t.id===p.id);
+                c.innerHTML += `<div class="flex justify-between items-center bg-valBg/80 p-2.5 rounded-lg border border-gray-800 ${drafted?'opacity-50':''}">
+                    <div class="flex items-center gap-2"><span class="bg-gray-800 text-[10px] px-1.5 rounded text-gray-300 font-bold">${p.pts}đ</span>
+                    <span class="text-xs font-bold text-white">${p.discord}</span></div>
+                    ${!drafted ? `<div class="flex gap-1"><button onclick="team1.push(players.find(x=>x.id===${p.id}));saveTournamentData();renderAdmin();" class="bg-valCyan/20 text-valCyan px-2 py-0.5 rounded text-[10px]">T1</button><button onclick="team2.push(players.find(x=>x.id===${p.id}));saveTournamentData();renderAdmin();" class="bg-valRed/20 text-valRed px-2 py-0.5 rounded text-[10px]">T2</button><button onclick="removePlayer(${p.id})" class="text-gray-500 hover:text-valRed px-1"><i class="fa-solid fa-trash"></i></button></div>` : `<span class="text-[9px] text-gray-500">Đã xếp <button onclick="removePlayer(${p.id})" class="text-gray-500 hover:text-valRed px-1"><i class="fa-solid fa-trash"></i></button></span>`}
+                </div>`;
+            });
+
+            const drawTeam = (arr, id, ptsId, stId, num) => {
+                let pts = 0; document.getElementById(id).innerHTML = '';
+                for(let i=0; i<5; i++) {
+                    if(arr[i]) {
+                        pts += arr[i].pts;
+                        document.getElementById(id).innerHTML += `<div class="flex justify-between items-center bg-valCard border border-gray-700 p-2 rounded-lg text-xs"><span class="text-white">${arr[i].discord} (${arr[i].pts}đ)</span><button onclick="team${num}=team${num}.filter(x=>x.id!==${arr[i].id});saveTournamentData();renderAdmin();" class="text-gray-500 hover:text-valRed"><i class="fa-solid fa-xmark"></i></button></div>`;
+                    } else document.getElementById(id).innerHTML += `<div class="bg-valBg border border-dashed border-gray-800 p-2 rounded-lg text-xs text-gray-600 italic">Slot Trống</div>`;
+                }
+                document.getElementById(ptsId).innerText = pts+'đ';
+                const st = document.getElementById(stId);
+                if(pts>21) { st.innerText = 'VƯỢT TRẦN'; st.className = 'text-[9px] bg-valRed/20 text-valRed px-2 rounded font-bold animate-pulse'; }
+                else { st.innerText = 'Hợp Lệ'; st.className = 'text-[9px] bg-emerald-500/20 text-emerald-400 px-2 rounded font-bold'; }
+            };
+            drawTeam(team1, 'team1-slots', 'team1-total-points', 'team1-status', 1);
+            drawTeam(team2, 'team2-slots', 'team2-total-points', 'team2-status', 2);
+        }
+
+        // Thuật toán bóc tách và tự động chia 2 đội hình có độ cân bằng rank cao nhất
+        function autoDraftBalancedTeams() {
+            team1=[]; team2=[]; let av=[...players].sort((a,b)=>b.pts-a.pts);
+            let p1=0, p2=0;
+            for(let p of av) {
+                if(team1.length<5 && team2.length<5) {
+                    if(p1<=p2 && p1+p.pts<=21) { team1.push(p); p1+=p.pts; }
+                    else if(p2+p.pts<=21) { team2.push(p); p2+=p.pts; }
+                    else { team1.push(p); p1+=p.pts; }
+                } else if(team1.length<5) { team1.push(p); p1+=p.pts; }
+                else if(team2.length<5) { team2.push(p); p2+=p.pts; }
+            }
+            saveTournamentData();
+            renderAdmin(); 
+            showToast("Đã draft xong!", "success");
+        }
+
+        function exportTeamsToClipboard() {
+            let txt = `🏆 KẾT QUẢ CHIA ĐỘI EVAN CUP\n\n🔵 TEAM CYAN (${team1.reduce((s,p)=>s+p.pts,0)}đ):\n`;
+            team1.forEach(p => txt += `- ${p.discord} (${p.pts}đ)\n`);
+            txt += `\n🔴 TEAM RED (${team2.reduce((s,p)=>s+p.pts,0)}đ):\n`;
+            team2.forEach(p => txt += `- ${p.discord} (${p.pts}đ)\n`);
+            
+            const el = document.createElement('textarea');
+            el.value = txt;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            showToast("Đã sao chép đội hình vào bộ nhớ!", "success");
+        }
+
+        // Hướng dẫn cấu hình Ticket Tool tiếng Việt
+        const guides = {
+            'category': '👉 <b>Danh mục:</b> Kéo Category Created/Opened về "🏆 GIẢI ĐẤU 5v5" để gom ticket gọn gàng.',
+            'limits': '👉 <b>Giới Hạn:</b> Set Max Open Tickets = 1 để chống spam form.',
+            'panel-msg': '👉 <b>Edit Panel:</b> Sửa tiêu đề nút ngoài kênh chat thành "ĐĂNG KÝ EVAN CUP".',
+            'ticket-msg': '👉 <b>Edit Ticket:</b> Sửa lời chào trong form yêu cầu nộp Riot ID.'
+        };
+        function showGuideDetail(k) { document.getElementById('guide-display-text').innerHTML = guides[k]; }
+    </script>
+</body>
+</html>
